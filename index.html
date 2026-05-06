@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ferah Öğrenci Yurdu - Saha Ziyaret CRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, set, push, onValue, remove, update } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHdZRWqGj_t976HA5ZSvCMZGd7NRj2hKk",
+            authDomain: "ferah-yurt-crm.firebaseapp.com",
+            databaseURL: "https://ferah-yurt-crm-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "ferah-yurt-crm",
+            storageBucket: "ferah-yurt-crm.firebasestorage.app",
+            messagingSenderId: "48009296216",
+            appId: "1:48009296216:web:e3647a766fa0e862404d2d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        window.db = getDatabase(app);
+        window.dbRef = ref;
+        window.dbSet = set;
+        window.dbPush = push;
+        window.dbOnValue = onValue;
+        window.dbRemove = remove;
+        window.dbUpdate = update;
+        
+        window.firebaseReady = true;
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app">
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 py-6">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">Ferah Öğrenci Yurdu</h1>
+                            <p class="text-blue-100 text-sm">Saha Ziyaret Takip Sistemi - Dikili/İzmir</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="font-semibold" id="currentUserName">Kullanıcı</p>
+                            <p class="text-sm text-blue-100" id="currentUserRole">Rol</p>
+                        </div>
+                        <div class="relative">
+                            <button onclick="app.toggleUserMenu()" class="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-2 rounded-lg hover:bg-white/20 transition-colors">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white" id="userAvatar" style="background: #2563eb;">
+                                    ?
+                                </div>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div id="userMenu" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 0.5rem; background: white; border-radius: 0.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); min-width: 200px; z-index: 1000;">
+                                <div style="padding: 0.5rem;">
+                                    <button onclick="app.openUserSwitchModal()" class="w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 font-medium">
+                                        👤 Kullanıcı Değiştir
+                                    </button>
+                                    <button onclick="app.openSettingsModal()" class="w-full text-left px-3 py-2 rounded text-gray-700 hover:bg-gray-100 font-medium" id="settingsBtn">
+                                        ⚙️ Kullanıcı Yönetimi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats -->
+        <main class="max-w-7xl mx-auto px-4 py-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-blue-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Toplam Ziyaret</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2" id="totalVisits">0</p>
+                        </div>
+                        <div class="bg-blue-100 p-3 rounded-lg">
+                            <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-green-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Bu Ay</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2" id="monthlyVisits">0</p>
+                        </div>
+                        <div class="bg-green-100 p-3 rounded-lg">
+                            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-purple-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Kurum</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2" id="institutionCount">0</p>
+                        </div>
+                        <div class="bg-purple-100 p-3 rounded-lg">
+                            <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-orange-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium">Takip Gerekli</p>
+                            <p class="text-3xl font-bold text-gray-800 mt-2" id="followupCount">0</p>
+                        </div>
+                        <div class="bg-orange-100 p-3 rounded-lg">
+                            <svg class="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Add Button -->
+            <div class="mb-6">
+                <button onclick="app.openVisitModal()" class="w-full sm:w-auto px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 flex items-center justify-center gap-3 font-semibold shadow-lg hover:shadow-xl transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Yeni Saha Ziyareti Ekle
+                </button>
+            </div>
+
+            <!-- Visits List -->
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <h3 class="text-lg font-semibold mb-4">Son Ziyaretler</h3>
+                <div class="space-y-3" id="visitsList">
+                    <p class="text-gray-500 text-center py-8">Henüz ziyaret kaydı yok. Yukarıdan yeni ziyaret ekleyin!</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- User Switch Modal -->
+        <div id="userSwitchModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 1rem;" onclick="if(event.target.id==='userSwitchModal') app.closeModal('userSwitchModal')">
+            <div style="background: white; border-radius: 12px; max-width: 400px; width: 100%; max-height: 80vh; overflow-y: auto;" onclick="event.stopPropagation()">
+                <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h3 style="font-size: 1.125rem; font-weight: 700;">Kullanıcı Seç</h3>
+                </div>
+                <div id="usersList" style="padding: 1rem;"></div>
+            </div>
+        </div>
+
+        <!-- Settings Modal (User Management) -->
+        <div id="settingsModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 1rem;" onclick="if(event.target.id==='settingsModal') app.closeModal('settingsModal')">
+            <div style="background: white; border-radius: 12px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto;" onclick="event.stopPropagation()">
+                <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-size: 1.125rem; font-weight: 700;">👥 Kullanıcı Yönetimi</h3>
+                    <button onclick="app.closeModal('settingsModal')" style="background: #f3f4f6; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; color: #6b7280; display: flex; align-items: center; justify-content: center;">×</button>
+                </div>
+                <div style="padding: 1.5rem;">
+                    <div class="mb-4">
+                        <button onclick="app.openAddUserForm()" class="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                            ➕ Yeni Kullanıcı Ekle
+                        </button>
+                    </div>
+                    <div id="usersManagementList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add User Form Modal -->
+        <div id="addUserModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1001; align-items: center; justify-content: center; padding: 1rem;" onclick="if(event.target.id==='addUserModal') app.closeModal('addUserModal')">
+            <div style="background: white; border-radius: 12px; max-width: 500px; width: 100%;" onclick="event.stopPropagation()">
+                <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h3 style="font-size: 1.125rem; font-weight: 700;">Yeni Kullanıcı Ekle</h3>
+                </div>
+                <form onsubmit="app.saveNewUser(event)" style="padding: 1.5rem;">
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Ad Soyad *</label>
+                        <input type="text" id="newUserName" required placeholder="Örn: Ahmet Yılmaz" style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;">
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Rol *</label>
+                        <select id="newUserRole" required style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;">
+                            <option value="">Seçiniz...</option>
+                            <option value="admin">👑 Admin (Tüm Yetkiler)</option>
+                            <option value="coordinator">👤 Eğitim Koordinatörü</option>
+                            <option value="viewer">👁️ İzleyici (Sadece Görüntüleme)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button type="button" onclick="app.closeModal('addUserModal')" style="flex: 1; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.5rem; background: white; cursor: pointer;">İptal</button>
+                        <button type="submit" style="flex: 1; padding: 0.75rem; background: #2563eb; color: white; border-radius: 0.5rem; border: none; cursor: pointer; font-weight: 600;">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Visit Modal (simplified for space) -->
+        <div id="visitModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; overflow-y: auto;" onclick="if(event.target.id==='visitModal') app.closeModal('visitModal')">
+            <div style="background: white; border-radius: 12px; max-width: 700px; width: 100%; margin: 2rem auto;" onclick="event.stopPropagation()">
+                <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between;">
+                    <h3 style="font-size: 1.25rem; font-weight: 700;">🏛️ Yeni Saha Ziyareti</h3>
+                    <button onclick="app.closeModal('visitModal')" style="background: #f3f4f6; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.5rem;">×</button>
+                </div>
+                <form onsubmit="app.saveVisit(event)" style="padding: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Tarih *</label><input type="date" id="visitDate" required style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"></div>
+                        <div><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Saat</label><input type="time" id="visitTime" style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"></div>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Tip *</label>
+                        <select id="visitType" required style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;">
+                            <option value="">Seçiniz...</option>
+                            <option value="kurum">🏛️ Kamu Kurumu</option>
+                            <option value="firma">🏢 Firma</option>
+                            <option value="esnaf">🏪 Esnaf</option>
+                            <option value="koy">🌾 Köy/Mahalle</option>
+                            <option value="okul">🎓 Okul</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom: 1rem;"><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Lokasyon *</label><input type="text" id="visitLocation" required placeholder="Dikili Belediyesi" style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Görüşülen *</label><input type="text" id="visitPerson" required style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"></div>
+                        <div><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Görevi</label><input type="text" id="visitPosition" style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"></div>
+                    </div>
+                    <div style="margin-bottom: 1rem;"><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Notlar *</label><textarea id="visitNotes" required rows="3" style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"></textarea></div>
+                    <div style="margin-bottom: 1rem;"><label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem;">Durum *</label><select id="visitStatus" required style="width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.5rem;"><option value="olumlu">✅ Olumlu</option><option value="takip">⏳ Takip</option><option value="notr">➖ Nötr</option><option value="olumsuz">❌ Olumsuz</option></select></div>
+                    <div style="display: flex; gap: 0.5rem; padding-top: 1rem;">
+                        <button type="button" onclick="app.closeModal('visitModal')" style="flex: 1; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 0.5rem; background: white; cursor: pointer;">İptal</button>
+                        <button type="submit" style="flex: 1; padding: 0.75rem; background: #2563eb; color: white; border-radius: 0.5rem; border: none; cursor: pointer; font-weight: 600;">💾 Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const app = {
+            currentUser: null,
+            users: [],
+            visits: [],
+
+            async init() {
+                while (!window.firebaseReady) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+
+                this.loadUsers();
+                this.listenToFirebase();
+                document.getElementById('visitDate').value = new Date().toISOString().split('T')[0];
+
+                // Close menu on outside click
+                document.addEventListener('click', (e) => {
+                    const menu = document.getElementById('userMenu');
+                    if (!e.target.closest('[onclick*="toggleUserMenu"]') && menu.style.display === 'block') {
+                        menu.style.display = 'none';
+                    }
+                });
+            },
+
+            loadUsers() {
+                const saved = localStorage.getItem('ferah_users');
+                if (saved) {
+                    this.users = JSON.parse(saved);
+                } else {
+                    this.users = [{
+                        id: 1,
+                        name: 'Kemal Dugan',
+                        role: 'admin',
+                        initials: 'KD',
+                        color: '#2563eb'
+                    }];
+                    this.saveUsers();
+                }
+
+                const lastUser = localStorage.getItem('ferah_last_user');
+                this.currentUser = lastUser ? this.users.find(u => u.id == lastUser) || this.users[0] : this.users[0];
+                this.updateUserDisplay();
+            },
+
+            saveUsers() {
+                localStorage.setItem('ferah_users', JSON.stringify(this.users));
+            },
+
+            listenToFirebase() {
+                window.dbOnValue(window.dbRef(window.db, 'visits'), (snapshot) => {
+                    const data = snapshot.val();
+                    this.visits = data ? Object.entries(data).map(([key, val]) => ({...val, firebaseKey: key})) : [];
+                    this.renderVisits();
+                    this.updateStats();
+                });
+            },
+
+            updateUserDisplay() {
+                const roleNames = {
+                    admin: 'Eğitim Direktörü',
+                    coordinator: 'Eğitim Koordinatörü',
+                    viewer: 'İzleyici'
+                };
+                document.getElementById('currentUserName').textContent = this.currentUser.name;
+                document.getElementById('currentUserRole').textContent = roleNames[this.currentUser.role];
+                document.getElementById('userAvatar').textContent = this.currentUser.initials;
+                document.getElementById('userAvatar').style.background = this.currentUser.color;
+                localStorage.setItem('ferah_last_user', this.currentUser.id);
+
+                // Show/hide settings based on role
+                document.getElementById('settingsBtn').style.display = this.currentUser.role === 'admin' ? 'block' : 'none';
+            },
+
+            toggleUserMenu() {
+                const menu = document.getElementById('userMenu');
+                menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+            },
+
+            openUserSwitchModal() {
+                const container = document.getElementById('usersList');
+                const roleNames = { admin: '👑 Admin', coordinator: '👤 Koordinatör', viewer: '👁️ İzleyici' };
+                
+                container.innerHTML = this.users.map(user => `
+                    <div onclick="app.switchUser(${user.id})" style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; cursor: pointer; margin-bottom: 8px; ${this.currentUser.id === user.id ? 'background: #eff6ff; border: 2px solid #3b82f6;' : 'background: white; border: 2px solid #e5e7eb;'}">
+                        <div style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 18px; background: ${user.color};">
+                            ${user.initials}
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600; font-size: 16px;">${user.name}</div>
+                            <div style="font-size: 14px; color: #6b7280;">${roleNames[user.role]}</div>
+                        </div>
+                        ${this.currentUser.id === user.id ? '<div style="color: #3b82f6; font-weight: 700; font-size: 20px;">✓</div>' : ''}
+                    </div>
+                `).join('');
+                
+                this.openModal('userSwitchModal');
+                document.getElementById('userMenu').style.display = 'none';
+            },
+
+            switchUser(id) {
+                this.currentUser = this.users.find(u => u.id === id);
+                this.updateUserDisplay();
+                this.closeModal('userSwitchModal');
+            },
+
+            openSettingsModal() {
+                if (this.currentUser.role !== 'admin') {
+                    alert('Sadece adminler kullanıcı yönetimi yapabilir!');
+                    return;
+                }
+                
+                this.renderUserManagement();
+                this.openModal('settingsModal');
+                document.getElementById('userMenu').style.display = 'none';
+            },
+
+            renderUserManagement() {
+                const container = document.getElementById('usersManagementList');
+                const roleNames = { admin: '👑 Admin', coordinator: '👤 Koordinatör', viewer: '👁️ İzleyici' };
+                
+                container.innerHTML = this.users.map(user => `
+                    <div style="background: #f9fafb; border-radius: 8px; padding: 16px; margin-bottom: 12px; border: 2px solid #e5e7eb;">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div style="display: flex; gap: 12px; align-items: center;">
+                                <div style="width: 48px; height: 48px; border-radius: 50%; background: ${user.color}; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">
+                                    ${user.initials}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; font-size: 16px;">${user.name}</div>
+                                    <div style="font-size: 14px; color: #6b7280;">${roleNames[user.role]}</div>
+                                </div>
+                            </div>
+                            ${user.id !== 1 ? `<button onclick="app.deleteUser(${user.id})" style="color: #ef4444; background: #fee2e2; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px;">Sil</button>` : '<span style="color: #10b981; font-size: 12px; font-weight: 600;">ANA HESAP</span>'}
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            openAddUserForm() {
+                this.openModal('addUserModal');
+            },
+
+            saveNewUser(e) {
+                e.preventDefault();
+
+                if (this.users.length >= 5) {
+                    alert('Maksimum 5 kullanıcı eklenebilir!');
+                    return;
+                }
+
+                const name = document.getElementById('newUserName').value.trim();
+                const role = document.getElementById('newUserRole').value;
+
+                const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+                const colors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+
+                const newUser = {
+                    id: Date.now(),
+                    name,
+                    role,
+                    initials,
+                    color: colors[this.users.length % colors.length]
+                };
+
+                this.users.push(newUser);
+                this.saveUsers();
+                this.renderUserManagement();
+                this.closeModal('addUserModal');
+                e.target.reset();
+                alert('✅ Kullanıcı eklendi!');
+            },
+
+            deleteUser(id) {
+                if (!confirm('Bu kullanıcıyı silmek istediğinizden emin misiniz?')) return;
+                this.users = this.users.filter(u => u.id !== id);
+                this.saveUsers();
+                this.renderUserManagement();
+                alert('🗑️ Kullanıcı silindi!');
+            },
+
+            renderVisits() {
+                const container = document.getElementById('visitsList');
+                if (this.visits.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 text-center py-8">Henüz ziyaret kaydı yok.</p>';
+                    return;
+                }
+
+                const sorted = [...this.visits].sort((a, b) => new Date(b.date) - new Date(a.date));
+                const typeIcons = { kurum: '🏛️', firma: '🏢', esnaf: '🏪', koy: '🌾', okul: '🎓' };
+                const statusColors = { olumlu: 'bg-green-100 text-green-800', takip: 'bg-orange-100 text-orange-800', notr: 'bg-gray-100 text-gray-800', olumsuz: 'bg-red-100 text-red-800' };
+                const statusLabels = { olumlu: '✅ Olumlu', takip: '⏳ Takip', notr: '➖ Nötr', olumsuz: '❌ Olumsuz' };
+
+                container.innerHTML = sorted.slice(0, 10).map(v => `
+                    <div class="bg-gray-50 border rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">${typeIcons[v.type]}</span>
+                                <div>
+                                    <div class="font-semibold">${v.location}</div>
+                                    <div class="text-sm text-gray-600">${v.person} • ${new Date(v.date).toLocaleDateString('tr-TR')}</div>
+                                </div>
+                            </div>
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${statusColors[v.status]}">${statusLabels[v.status]}</span>
+                        </div>
+                        <p class="text-sm text-gray-600 line-clamp-2">${v.notes}</p>
+                        <div class="mt-2 text-xs text-gray-500">Ekleyen: ${v.createdBy}</div>
+                    </div>
+                `).join('');
+            },
+
+            updateStats() {
+                const thisMonth = new Date().getMonth();
+                const thisYear = new Date().getFullYear();
+                
+                document.getElementById('totalVisits').textContent = this.visits.length;
+                document.getElementById('monthlyVisits').textContent = this.visits.filter(v => {
+                    const d = new Date(v.date);
+                    return d.getMonth() === thisMonth && d.getFullYear() === thisYear;
+                }).length;
+                
+                const uniqueLocations = new Set(this.visits.filter(v => v.type === 'kurum').map(v => v.location));
+                document.getElementById('institutionCount').textContent = uniqueLocations.size;
+                
+                document.getElementById('followupCount').textContent = this.visits.filter(v => v.status === 'takip').length;
+            },
+
+            saveVisit(e) {
+                e.preventDefault();
+
+                if (this.currentUser.role === 'viewer') {
+                    alert('İzleyici yetkisiyle ziyaret ekleyemezsiniz!');
+                    return;
+                }
+
+                const visit = {
+                    id: Date.now(),
+                    date: document.getElementById('visitDate').value,
+                    time: document.getElementById('visitTime').value,
+                    type: document.getElementById('visitType').value,
+                    location: document.getElementById('visitLocation').value,
+                    person: document.getElementById('visitPerson').value,
+                    position: document.getElementById('visitPosition').value,
+                    notes: document.getElementById('visitNotes').value,
+                    status: document.getElementById('visitStatus').value,
+                    createdBy: this.currentUser.name,
+                    createdAt: new Date().toISOString()
+                };
+
+                window.dbPush(window.dbRef(window.db, 'visits'), visit);
+                this.closeModal('visitModal');
+                e.target.reset();
+                alert('✅ Ziyaret kaydedildi!');
+            },
+
+            openVisitModal() {
+                if (this.currentUser.role === 'viewer') {
+                    alert('İzleyici yetkisiyle ziyaret ekleyemezsiniz!');
+                    return;
+                }
+                this.openModal('visitModal');
+            },
+
+            openModal(id) {
+                document.getElementById(id).style.display = 'flex';
+            },
+
+            closeModal(id) {
+                document.getElementById(id).style.display = 'none';
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
